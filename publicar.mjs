@@ -1,11 +1,11 @@
-// Publica no Instagram os stories vencidos de agenda.csv, pela API oficial (Instagram com Login do Instagram).
+// Publica no Instagram os stories vencidos de agenda.csv, pela API oficial da Meta (API do Instagram, login unificado).
 // Uso: node publicar.mjs            publica o que venceu (sem IG_TOKEN, só mostra o que faria)
 //      node publicar.mjs --teste    confere a leitura da agenda e a regra de vencimento
-//      node publicar.mjs --renovar  renova o token e diz quantos dias ele ainda vale
+//      node publicar.mjs --checar   confere o token e a conta, sem publicar
 import fs from "fs";
 import assert from "assert";
 
-const API = "https://graph.instagram.com/v27.0";
+const API = "https://graph.facebook.com/v27.0"; // app com "login unificado": token de usuário do sistema, que não expira
 const JANELA_H = 6; // atraso máximo aceito; passou disso o story é pulado, para não sair coisa velha
 const FUSO_H = 3; // a agenda está no horário de Brasília/Recife (UTC-3, sem horário de verão)
 
@@ -42,25 +42,15 @@ const api = async (path, params = {}, method = "POST") => {
   return j;
 };
 
-if (process.argv[2] === "--checar") { // mostra o que o token enxerga (permissões e conta do Instagram); nunca imprime o token
+const conta = async () => { // a conta do Instagram que o token enxerga; tem de ser exatamente uma
+  const { data } = await api("/me/assigned_instagram_accounts", { fields: "id,username" }, "GET");
+  if (data.length !== 1) throw new Error(`o token enxerga ${data.length} contas do Instagram; era para ser 1`);
+  return data[0];
+};
+if (process.argv[2] === "--checar") { // confere o token sem publicar nada; nunca imprime o token
   if (!token) { console.log("sem IG_TOKEN"); process.exit(1); }
-  for (const p of ["me?fields=id,name", "me/permissions", "me/accounts?fields=name,instagram_business_account{id,username}", "me/instagram_accounts?fields=id,username", "me/assigned_instagram_accounts?fields=id,username",
-    "1460039988809306/instagram_accounts?fields=id,username", "1460039988809306/owned_instagram_accounts?fields=id,username", "1460039988809306/instagram_business_accounts?fields=id,username"]) {
-    const r = await fetch(`https://graph.facebook.com/v27.0/${p}`, { headers: { Authorization: `Bearer ${token}` } });
-    const j = await r.json().catch(() => ({}));
-    console.log("CHK", p.split("?")[0], r.status, j.error ? "ERRO: " + j.error.message : JSON.stringify(j).slice(0, 600));
-  }
-  process.exit(0);
-}
-
-if (process.argv[2] === "--renovar") {
-  if (!token) { console.log("sem IG_TOKEN: nada a renovar"); process.exit(0); }
-  const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`);
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok || j.error) { console.error("não renovou:", j.error?.message || r.status); process.exit(1); }
-  console.log(`token renovado: vale mais ${Math.round(j.expires_in / 86400)} dias`);
-  // shortcut: o GitHub não deixa o robô regravar o próprio secret; se a Meta devolver um token diferente, alguém precisa trocar o secret à mão
-  if (j.access_token !== token) { console.error("A Meta devolveu um token NOVO. Gere outro no painel do app e atualize o secret IG_TOKEN."); process.exit(1); }
+  const c = await conta(); const { data } = await api("/me/permissions", {}, "GET");
+  console.log(`conta: @${c.username} (${c.id}) | pode publicar: ${data.some((p) => p.permission === "instagram_content_publish" && p.status === "granted")}`);
   process.exit(0);
 }
 
@@ -73,7 +63,7 @@ if (!token) { console.log("SEM IG_TOKEN (ensaio). Publicaria:", fila.map((i) => 
 
 // a Meta baixa a mídia de um endereço público: o próprio repositório
 const base = `https://raw.githubusercontent.com/${process.env.GITHUB_REPOSITORY}/${process.env.GITHUB_REF_NAME || "main"}/stories/`;
-const { user_id } = await api("/me", { fields: "user_id" }, "GET");
+const { id: user_id } = await conta();
 let falhas = 0;
 for (const i of fila) {
   try {

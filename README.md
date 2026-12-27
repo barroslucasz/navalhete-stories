@@ -14,7 +14,7 @@ O que já saiu fica anotado em `publicados.json`, para nunca publicar duas vezes
 - A Meta só aceita imagem em **JPEG** (PNG não).
 - Pela API o story sai **sem figurinha** (link, enquete, música).
 - O GitHub pode atrasar alguns minutos. Se atrasar mais de 6 horas, o story é pulado.
-- O token vale 60 dias. A rotina "Renovar token" roda toda segunda e avisa por e-mail do GitHub se precisar trocar.
+- O token é de "usuário do sistema" do app Navalhete Publicador e não expira. Se um dia parar de funcionar, gere outro no painel do app e troque o secret.
 - O GitHub desliga rotinas agendadas de repositórios parados há 60 dias: se ficar muito tempo sem story, reative em Actions.
 
 ## Token
@@ -23,3 +23,4 @@ Sem o token, o robô só mostra o que publicaria (ensaio).
 
 ## Conferir
 `node publicar.mjs --teste` confere a leitura da agenda e a regra de horário.
+A rotina "Checar token" (em Actions) confere o token e a conta sem publicar nada.
