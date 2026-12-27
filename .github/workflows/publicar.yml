@@ -1,0 +1,27 @@
+name: Publicar stories
+on:
+  schedule:
+    - cron: "*/15 * * * *" # o GitHub pode atrasar alguns minutos
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publicar
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node publicar.mjs --teste
+      - run: node publicar.mjs
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      - name: Guardar o que já foi publicado
+        if: always()
+        run: |
+          git add publicados.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git -c user.name="robo-stories" -c user.email="robo-stories@users.noreply.github.com" commit -m "stories publicados"
+          git push

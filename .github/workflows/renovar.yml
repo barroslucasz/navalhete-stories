@@ -1,0 +1,16 @@
+name: Renovar token
+on:
+  schedule:
+    - cron: "0 12 * * 1" # toda segunda; o token vale 60 dias e a renovação zera a contagem
+  workflow_dispatch:
+jobs:
+  renovar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node publicar.mjs --renovar
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
