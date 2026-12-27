@@ -42,6 +42,16 @@ const api = async (path, params = {}, method = "POST") => {
   return j;
 };
 
+if (process.argv[2] === "--checar") { // diz em qual servidor da Meta o token funciona e qual é a conta; nunca imprime o token
+  if (!token) { console.log("sem IG_TOKEN"); process.exit(1); }
+  for (const [host, campos] of [["graph.instagram.com", "user_id,username"], ["graph.facebook.com", "id,name"]]) {
+    const r = await fetch(`https://${host}/v27.0/me?fields=${campos}`, { headers: { Authorization: `Bearer ${token}` } });
+    const j = await r.json().catch(() => ({}));
+    console.log(host, r.status, j.error ? "ERRO: " + j.error.message : JSON.stringify(j));
+  }
+  process.exit(0);
+}
+
 if (process.argv[2] === "--renovar") {
   if (!token) { console.log("sem IG_TOKEN: nada a renovar"); process.exit(0); }
   const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(token)}`);

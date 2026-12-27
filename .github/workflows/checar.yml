@@ -1,0 +1,14 @@
+name: Checar token
+on:
+  workflow_dispatch:
+jobs:
+  checar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node publicar.mjs --checar
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
