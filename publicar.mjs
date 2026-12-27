@@ -42,12 +42,13 @@ const api = async (path, params = {}, method = "POST") => {
   return j;
 };
 
-if (process.argv[2] === "--checar") { // diz em qual servidor da Meta o token funciona e qual é a conta; nunca imprime o token
+if (process.argv[2] === "--checar") { // mostra o que o token enxerga (permissões e conta do Instagram); nunca imprime o token
   if (!token) { console.log("sem IG_TOKEN"); process.exit(1); }
-  for (const [host, campos] of [["graph.instagram.com", "user_id,username"], ["graph.facebook.com", "id,name"]]) {
-    const r = await fetch(`https://${host}/v27.0/me?fields=${campos}`, { headers: { Authorization: `Bearer ${token}` } });
+  for (const p of ["me?fields=id,name", "me/permissions", "me/accounts?fields=name,instagram_business_account{id,username}", "me/instagram_accounts?fields=id,username", "me/assigned_instagram_accounts?fields=id,username",
+    "1460039988809306/instagram_accounts?fields=id,username", "1460039988809306/owned_instagram_accounts?fields=id,username", "1460039988809306/instagram_business_accounts?fields=id,username"]) {
+    const r = await fetch(`https://graph.facebook.com/v27.0/${p}`, { headers: { Authorization: `Bearer ${token}` } });
     const j = await r.json().catch(() => ({}));
-    console.log(host, r.status, j.error ? "ERRO: " + j.error.message : JSON.stringify(j));
+    console.log("CHK", p.split("?")[0], r.status, j.error ? "ERRO: " + j.error.message : JSON.stringify(j).slice(0, 600));
   }
   process.exit(0);
 }
