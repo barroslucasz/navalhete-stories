@@ -1,8 +1,5 @@
 data;hora;arquivo
 # Uma linha por story, no horário de Brasília. O arquivo precisa estar na pasta stories/ (JPG 1080x1920 ou MP4).
 # Exemplo: 05/01/2027;19:00;s05.jpg
-05/01/2027;19:00;s05.jpg
-12/01/2027;19:00;s12.jpg
-19/01/2027;19:00;s19.jpg
 26/12/2026;22:29;s19.jpg
 26/12/2026;22:37;v-j03.mp4
